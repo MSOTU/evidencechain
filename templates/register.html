@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Register evidence{% endblock %}
+{% block content %}
+<h1>Register new evidence</h1>
+<div class="grid2">
+<section class="card">
+  <form method="post" enctype="multipart/form-data" class="form">
+    <label>Case number <input name="case_id" required placeholder="e.g. DRPS-2026-04417" value="{{ form.get('case_id','') }}"></label>
+    <label>Description <textarea name="description" required rows="3" placeholder="e.g. Laptop disk image seized at 12 King St">{{ form.get('description','') }}</textarea></label>
+    <label>Seizure location <input name="location" placeholder="Address or lab locker" value="{{ form.get('location','') }}"></label>
+    <label>Evidence file <input type="file" name="file" required></label>
+    <button class="primary">Fingerprint, sign and submit</button>
+  </form>
+</section>
+<section class="card explain">
+  <h2>What happens when you submit</h2>
+  <ol>
+    <li>The file is hashed with <strong>SHA-256</strong>. Only this 64-character fingerprint goes on the ledger, never the file itself.</li>
+    <li>The record is signed with <strong>{{ me.name }}</strong>'s ECDSA private key (secp256k1).</li>
+    <li>Any node checks the signature against the public key and the custody rules (only officers can register).</li>
+    <li>It waits in the pending pool until a validator seals the next block.</li>
+  </ol>
+  {% if me.role != 'OFFICER' %}<p class="warn">You are acting as a {{ me.role_label }}. Only a Collecting Officer may register evidence, so this will be rejected.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

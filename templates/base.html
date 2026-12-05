@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EvidenceChain{% endblock %} · {{ node_id }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <span class="logo">⛓</span>
+    <div><strong>EvidenceChain</strong><small>Chain of custody ledger</small></div>
+  </div>
+  <nav>
+    <a href="{{ url_for('web.dashboard') }}" class="{{ 'active' if request.endpoint == 'web.dashboard' }}">Dashboard</a>
+    <a href="{{ url_for('web.register') }}" class="{{ 'active' if request.endpoint == 'web.register' }}">Register evidence</a>
+    <a href="{{ url_for('web.evidence_list') }}" class="{{ 'active' if request.endpoint in ('web.evidence_list','web.evidence_detail') }}">Evidence</a>
+    <a href="{{ url_for('web.explorer') }}" class="{{ 'active' if request.endpoint == 'web.explorer' }}">Block explorer</a>
+    <a href="{{ url_for('web.network') }}" class="{{ 'active' if request.endpoint == 'web.network' }}">Network</a>
+    <a href="{{ url_for('web.participants_page') }}" class="{{ 'active' if request.endpoint == 'web.participants_page' }}">Participants &amp; keys</a>
+  </nav>
+  <div class="node-tag">Node <strong>{{ node_id }}</strong><br>{{ pending_count }} pending tx</div>
+</aside>
+
+<main>
+  <header class="topbar">
+    <form method="post" action="{{ url_for('web.act_as') }}" class="actas">
+      <label for="participant">Acting as</label>
+      <select id="participant" name="participant" onchange="this.form.submit()">
+        {% for p in participants %}
+        <option value="{{ p.id }}" {{ 'selected' if p.id == me.id }}>{{ p.name }} · {{ p.role_label }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button>Switch</button></noscript>
+    </form>
+    <span class="addr mono" title="Public-key address">{{ me.address|short(18) }}</span>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

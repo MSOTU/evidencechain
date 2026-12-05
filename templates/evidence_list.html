@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Evidence{% endblock %}
+{% block content %}
+<h1>Evidence register</h1>
+<section class="card">
+{% if items %}
+<table>
+  <tr><th>Evidence id</th><th>Case</th><th>Description</th><th>Current custodian</th><th>Events</th><th>Last check</th></tr>
+  {% for e in items %}
+  <tr>
+    <td><a href="{{ url_for('web.evidence_detail', evidence_id=e.evidence_id) }}">{{ e.evidence_id }}</a></td>
+    <td>{{ e.case_id }}</td>
+    <td>{{ e.description }}</td>
+    <td>{{ people[e.custodian].name }}</td>
+    <td>{{ e.history|length }}</td>
+    <td>{% if e.last_verify %}<span class="pill {{ 'ok' if e.last_verify == 'INTACT' else 'bad' }}">{{ e.last_verify }}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">Nothing registered yet. <a href="{{ url_for('web.register') }}">Register the first item</a>.</p>
+{% endif %}
+</section>
+{% endblock %}
