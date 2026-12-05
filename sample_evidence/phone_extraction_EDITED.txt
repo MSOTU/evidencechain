@@ -1,0 +1,6 @@
+PHONE EXTRACTION REPORT - Case DRPS-2026-04417 (fictional demo data)
+Device: Android handset, seized 2026-11-28 14:05
+Messages recovered: 1,284
+Call log entries: 612
+Photos: 3,940
+Key message 2026-11-27 22:41: 'meet at the mall at 11'
