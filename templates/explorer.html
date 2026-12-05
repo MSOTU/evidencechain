@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Block explorer{% endblock %}
+{% block content %}
+<h1>Block explorer</h1>
+
+<section class="card {{ 'good-card' if valid else 'bad-card' }}">
+  <h2>Full chain validation: {{ 'VALID' if valid else 'TAMPERING DETECTED' }}</h2>
+  {% if valid %}
+  <p>Every block hash, chain link, Proof of Work, Merkle root, validator signature and transaction signature checks out.</p>
+  {% else %}
+  <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section class="card demo">
+  <h2>Attack simulation (demo only)</h2>
+  <form method="post" action="{{ url_for('web.tamper') }}" class="inline">
+    <label>Edit block <input type="number" name="block_index" min="1" value="1" style="width:5em"></label>
+    <label class="check"><input type="checkbox" name="rehash"> attacker also recomputes hashes and Proof of Work</label>
+    <button class="danger">Tamper with stored data</button>
+  </form>
+</section>
+
+{% for b in chain %}
+<article class="block {{ 'bad-block' if b.index in bad_blocks }}">
+  <header>
+    <strong>Block #{{ b.index }}</strong>
+    <span>{{ b.timestamp|ts }}</span>
+    <span>sealed by {{ b.validator }}</span>
+    <span>{{ b.transactions|length }} tx</span>
+    {% if b.index in bad_blocks %}<span class="pill bad">INVALID</span>{% endif %}
+  </header>
+  <dl class="kv mono small">
+    <dt>hash</dt><dd>{{ b.hash }}</dd>
+    <dt>previous_hash</dt><dd>{{ b.previous_hash }}</dd>
+    <dt>merkle_root</dt><dd>{{ b.merkle_root }}</dd>
+    <dt>nonce / difficulty</dt><dd>{{ b.nonce }} / {{ b.difficulty }}</dd>
+    {% if b.validator_signature %}<dt>validator sig</dt><dd class="wrap">{{ b.validator_signature|short(64) }}</dd>{% endif %}
+  </dl>
+  {% if b.transactions %}
+  <table class="small">
+    <tr><th>Type</th><th>Evidence</th><th>Actor</th><th>Data</th><th>tx_id</th></tr>
+    {% for tx in b.transactions %}
+    <tr><td><span class="pill {{ tx.type|lower }}">{{ tx.type }}</span></td><td>{{ tx.evidence_id }}</td>
+        <td>{{ people[tx.actor].name if tx.actor in people else tx.actor }}</td>
+        <td class="small">{{ tx.data.description or tx.data.reason or tx.data.findings or tx.data.file_name }}</td>
+        <td class="mono">{{ tx.tx_id|short }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</article>
+{% endfor %}
+{% endblock %}

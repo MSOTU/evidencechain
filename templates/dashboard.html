@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<section class="stats">
+  <div class="stat"><span>Blocks</span><strong>{{ chain_length }}</strong></div>
+  <div class="stat"><span>Evidence items</span><strong>{{ evidence_count }}</strong></div>
+  <div class="stat"><span>Pending transactions</span><strong>{{ pending|length }}</strong></div>
+  <div class="stat {{ 'good' if valid else 'bad' }}"><span>Chain integrity</span><strong>{{ 'VALID' if valid else 'TAMPERED' }}</strong></div>
+</section>
+
+{% if not valid %}
+<div class="card bad-card">
+  <h2>Integrity problems found</h2>
+  <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  <p>Go to <a href="{{ url_for('web.network') }}">Network</a> and sync to restore the valid copy from a peer.</p>
+</div>
+{% endif %}
+
+<div class="grid2">
+  <section class="card">
+    <h2>Pending transactions</h2>
+    {% if pending %}
+    <table>
+      <tr><th>Type</th><th>Evidence</th><th>Signed by</th><th>Tx id</th></tr>
+      {% for tx in pending %}
+      <tr><td><span class="pill {{ tx.type|lower }}">{{ tx.type }}</span></td>
+          <td><a href="{{ url_for('web.evidence_detail', evidence_id=tx.evidence_id) }}">{{ tx.evidence_id }}</a></td>
+          <td>{{ people[tx.actor].name if tx.actor in people else tx.actor }}</td>
+          <td class="mono">{{ tx.tx_id|short }}</td></tr>
+      {% endfor %}
+    </table>
+    <form method="post" action="{{ url_for('web.mine') }}">
+      <button class="primary">Seal block (Proof of Work, difficulty {{ difficulty }})</button>
+    </form>
+    {% else %}
+    <p class="muted">No pending transactions. Register evidence or record a custody action first.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Latest block</h2>
+    <dl class="kv">
+      <dt>Index</dt><dd>#{{ last_block.index }}</dd>
+      <dt>Sealed by</dt><dd>{{ last_block.validator }}</dd>
+      <dt>Time</dt><dd>{{ last_block.timestamp|ts }}</dd>
+      <dt>Nonce</dt><dd>{{ last_block.nonce }}</dd>
+      <dt>Hash</dt><dd class="mono">{{ last_block.hash|short(32) }}</dd>
+      <dt>Previous</dt><dd class="mono">{{ last_block.previous_hash|short(32) }}</dd>
+      <dt>Merkle root</dt><dd class="mono">{{ last_block.merkle_root|short(32) }}</dd>
+    </dl>
+    <p class="muted">Peers: {{ peers|join(', ') if peers else 'none yet' }}</p>
+  </section>
+</div>
+{% endblock %}

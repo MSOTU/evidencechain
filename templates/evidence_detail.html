@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.evidence_id }}{% endblock %}
+{% block content %}
+<h1>{{ ev.evidence_id }} <small>Case {{ ev.case_id }}</small></h1>
+
+<div class="grid2">
+<section class="card">
+  <h2>Record</h2>
+  <dl class="kv">
+    <dt>Description</dt><dd>{{ ev.description }}</dd>
+    <dt>Location</dt><dd>{{ ev.location or '–' }}</dd>
+    <dt>File</dt><dd>{{ ev.file_name }}</dd>
+    <dt>SHA-256</dt><dd class="mono wrap">{{ ev.file_hash }}</dd>
+    <dt>Registered by</dt><dd>{{ people[ev.registered_by].name }}</dd>
+    <dt>Current custodian</dt><dd><strong>{{ people[ev.custodian].name }}</strong> ({{ people[ev.custodian].role_label }})</dd>
+    <dt>Analysed</dt><dd>{{ 'Yes' if ev.analysed else 'Not yet' }}</dd>
+    <dt>Last integrity check</dt><dd>{% if ev.last_verify %}<span class="pill {{ 'ok' if ev.last_verify == 'INTACT' else 'bad' }}">{{ ev.last_verify }}</span>{% else %}–{% endif %}</dd>
+  </dl>
+</section>
+
+<section class="card actions">
+  <h2>Actions as {{ me.name }}</h2>
+  <details {{ 'open' if me.id == ev.custodian }}>
+    <summary>Transfer custody</summary>
+    <form method="post" action="{{ url_for('web.transfer', evidence_id=ev.evidence_id) }}" class="form">
+      <label>To
+        <select name="to">{% for p in participants if p.id != me.id %}<option value="{{ p.id }}">{{ p.name }} · {{ p.role_label }}</option>{% endfor %}</select>
+      </label>
+      <label>Reason <input name="reason" required placeholder="e.g. Sent to lab for imaging"></label>
+      <button class="primary">Sign transfer</button>
+    </form>
+  </details>
+  <details {{ 'open' if me.role == 'ANALYST' and me.id == ev.custodian }}>
+    <summary>Record analysis</summary>
+    <form method="post" action="{{ url_for('web.analyze', evidence_id=ev.evidence_id) }}" class="form">
+      <label>Tool used <input name="tool" placeholder="e.g. Autopsy 4.21"></label>
+      <label>Findings <textarea name="findings" rows="2" required></textarea></label>
+      <button class="primary">Sign analysis</button>
+    </form>
+  </details>
+  <details {{ 'open' if me.id != ev.custodian }}>
+    <summary>Verify a file against the ledger</summary>
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('web.verify', evidence_id=ev.evidence_id) }}" class="form">
+      <label>File to check <input type="file" name="file" required></label>
+      <button class="primary">Hash and compare</button>
+    </form>
+  </details>
+</section>
+</div>
+
+<section class="card">
+  <h2>Chain of custody</h2>
+  <ol class="timeline">
+  {% for h in ev.history %}
+    {% set tx = h.tx %}
+    <li class="{{ tx.type|lower }}">
+      <div class="when">{{ tx.timestamp|ts }}<br>
+        {% if h.location == 'pending' %}<span class="pill pending">pending</span>{% else %}<span class="pill">block #{{ h.location }}</span>{% endif %}</div>
+      <div class="what">
+        <span class="pill {{ tx.type|lower }}">{{ tx.type }}</span>
+        <strong>{{ people[tx.actor].name }}</strong>
+        {% if tx.type == 'REGISTER' %} collected the item at {{ tx.data.location or 'unspecified location' }}.
+        {% elif tx.type == 'TRANSFER' %} handed it to <strong>{{ people[tx.data.to].name }}</strong>: “{{ tx.data.reason }}”
+        {% elif tx.type == 'ANALYZE' %} analysed it{% if tx.data.tool %} with {{ tx.data.tool }}{% endif %}: “{{ tx.data.findings }}”
+        {% elif tx.type == 'VERIFY' %} checked “{{ tx.data.file_name }}”:
+          <span class="pill {{ 'ok' if tx.data.match else 'bad' }}">{{ 'INTACT' if tx.data.match else 'MODIFIED' }}</span>
+        {% endif %}
+        <div class="mono muted small">tx {{ tx.tx_id|short(20) }} · sig {{ tx.signature|short(24) }}</div>
+      </div>
+    </li>
+  {% endfor %}
+  </ol>
+</section>
+{% endblock %}
